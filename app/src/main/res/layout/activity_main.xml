@@ -1,0 +1,66 @@
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#121212"
+    android:padding="20dp">
+
+    <!-- Title -->
+    <TextView
+        android:id="@+id/appTitle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Smart Glasses for Blind"
+        android:textSize="22sp"
+        android:textStyle="bold"
+        android:textColor="#FFFFFF"
+        android:layout_centerHorizontal="true"
+        android:layout_marginTop="30dp" />
+
+    <!-- Image Preview -->
+    <ImageView
+        android:id="@+id/preview"
+        android:layout_width="280dp"
+        android:layout_height="280dp"
+        android:layout_centerHorizontal="true"
+        android:layout_below="@id/appTitle"
+        android:layout_marginTop="40dp"
+        android:scaleType="fitCenter"
+        android:background="@drawable/rounded_border"
+        android:padding="8dp"
+        android:contentDescription="Image Preview" />
+
+    <!-- Instruction text -->
+    <TextView
+        android:id="@+id/statusView"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Say 'capture' to start..."
+        android:textColor="#BB86FC"
+        android:textSize="18sp"
+        android:layout_below="@id/preview"
+        android:layout_centerHorizontal="true"
+        android:layout_marginTop="20dp" />
+
+    <!-- Mic icon -->
+    <ImageView
+        android:id="@+id/micIcon"
+        android:layout_width="60dp"
+        android:layout_height="60dp"
+        android:layout_below="@id/statusView"
+        android:layout_centerHorizontal="true"
+        android:layout_marginTop="40dp"
+        android:src="@android:drawable/ic_btn_speak_now"
+        android:contentDescription="Microphone Icon" />
+
+    <!-- Listening status -->
+    <TextView
+        android:id="@+id/debugNote"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Listening for voice commands..."
+        android:textColor="#757575"
+        android:textSize="16sp"
+        android:layout_below="@id/micIcon"
+        android:layout_centerHorizontal="true"
+        android:layout_marginTop="20dp" />
+</RelativeLayout>
