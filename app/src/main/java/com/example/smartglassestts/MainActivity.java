@@ -5,7 +5,6 @@ import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
-import android.os.AsyncTask;
 import android.os.Bundle;
 import android.speech.RecognizerIntent;
 import android.speech.tts.TextToSpeech;
@@ -26,21 +25,27 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public class MainActivity extends AppCompatActivity {
-
 
     private ImageView preview, micIcon;
     private TextView statusText, debugNote;
     private TextToSpeech tts;
-    private static final String CAMERA_URL = "http://10.43.109.188/capture"; // update IP
+
+    // ✅ Update to your ESP32-CAM IP
+    private static final String CAMERA_URL = "http://10.43.10.188/capture";
     private static final int VOICE_CODE = 101;
+
     private boolean isStopped = false;
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
+
         ActivityCompat.requestPermissions(this,
                 new String[]{Manifest.permission.RECORD_AUDIO, Manifest.permission.INTERNET},
                 1);
@@ -50,8 +55,7 @@ public class MainActivity extends AppCompatActivity {
         statusText = findViewById(R.id.statusText);
         debugNote = findViewById(R.id.debugNote);
 
-        ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.RECORD_AUDIO}, 1);
-
+        // Initialize TTS
         tts = new TextToSpeech(this, status -> {
             if (status == TextToSpeech.SUCCESS) {
                 tts.setLanguage(Locale.UK);
@@ -89,7 +93,7 @@ public class MainActivity extends AppCompatActivity {
 
                 if (command.contains("capture")) {
                     speak("Capturing image now.");
-                    new FetchAndProcessImageTask().execute(CAMERA_URL);
+                    fetchAndDisplayImage();
                 } else if (command.contains("stop")) {
                     isStopped = true;
                     speak("Stopped listening. Say start to resume.");
@@ -108,43 +112,40 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    private class FetchAndProcessImageTask extends AsyncTask<String, Void, Bitmap> {
-        @Override
-        protected Bitmap doInBackground(String... urls) {
+    private void fetchAndDisplayImage() {
+        statusText.setText("Connecting to ESP32 camera...");
+        executor.execute(() -> {
+            Bitmap bmp = null;
             try {
-                Log.d("SmartGlass", "Connecting to: " + urls[0]);
-                URL url = new URL(urls[0]);
+                URL url = new URL(CAMERA_URL + "?t=" + System.currentTimeMillis()); // avoids cache
                 HttpURLConnection conn = (HttpURLConnection) url.openConnection();
                 conn.setConnectTimeout(8000);
                 conn.setReadTimeout(8000);
                 conn.connect();
 
-                Log.d("SmartGlass", "Response: " + conn.getResponseCode());
+                Log.d("SmartGlass", "Response Code: " + conn.getResponseCode());
                 InputStream is = conn.getInputStream();
-                Bitmap bmp = BitmapFactory.decodeStream(is);
+                bmp = BitmapFactory.decodeStream(is);
                 is.close();
                 conn.disconnect();
-                return bmp;
             } catch (Exception e) {
                 Log.e("SmartGlass", "Error fetching image: " + e.getMessage(), e);
-                return null;
             }
-        }
 
-        @Override
-        protected void onPostExecute(Bitmap bitmap) {
-            if (bitmap != null) {
-                preview.setImageBitmap(bitmap);
-                statusText.setText("Image captured. Reading text...");
-                processOCR(bitmap);
-            } else {
-                statusText.setText("Failed to capture image");
-                speak("Failed to capture image. Please try again.");
-                startListening();
-            }
-        }
+            Bitmap finalBmp = bmp;
+            runOnUiThread(() -> {
+                if (finalBmp != null) {
+                    preview.setImageBitmap(finalBmp);
+                    statusText.setText("Image captured. Reading text...");
+                    processOCR(finalBmp);
+                } else {
+                    statusText.setText("Failed to capture image");
+                    speak("Failed to capture image. Please check connection and try again.");
+                    startListening();
+                }
+            });
+        });
     }
-
 
     private void processOCR(Bitmap bitmap) {
         InputImage image = InputImage.fromBitmap(bitmap, 0);
@@ -180,6 +181,7 @@ public class MainActivity extends AppCompatActivity {
             tts.stop();
             tts.shutdown();
         }
+        executor.shutdown();
         super.onDestroy();
     }
 }
