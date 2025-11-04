@@ -54,10 +54,8 @@ dependencies {
     // ✅ Optional: OkHttp and Gson if you’ll use APIs
     implementation("com.squareup.okhttp3:okhttp:4.11.0")
     implementation("com.google.code.gson:gson:2.10.1")
-    implementation("com.google.mlkit:text-recognition:16.0.0")
     implementation ("androidx.appcompat:appcompat:1.6.1")
     implementation ("com.google.android.material:material:1.11.0")
-    implementation ("com.google.mlkit:text-recognition:16.0.0")
     implementation ("com.google.android.gms:play-services-mlkit-text-recognition:19.0.0")
 
 

@@ -22,7 +22,8 @@
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:theme="@style/Theme.SmartGlassesTTS">
-        <activity android:name=".MainActivity"/>
+        <activity android:name=".MainActivity" android:exported="true" />
+
         <activity
             android:name=".SplashActivity"
             android:exported="true">

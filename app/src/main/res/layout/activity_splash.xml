@@ -2,10 +2,8 @@
 <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#121212"
-    android:gravity="center">
+    android:background="#121212">
 
-    <!-- Animated shape background (optional) -->
     <ImageView
         android:id="@+id/bgPattern"
         android:layout_width="match_parent"
@@ -14,16 +12,6 @@
         android:scaleType="centerCrop"
         android:alpha="0.2" />
 
-    <!-- App Logo -->
-    <ImageView
-        android:id="@+id/logo"
-        android:layout_width="150dp"
-        android:layout_height="150dp"
-        android:src="@drawable/ic_glasses_logo"
-        android:layout_centerHorizontal="true"
-        android:layout_marginBottom="30dp" />
-
-    <!-- App Name -->
     <TextView
         android:id="@+id/appName"
         android:layout_width="wrap_content"
@@ -32,20 +20,22 @@
         android:textColor="#BB86FC"
         android:textSize="28sp"
         android:textStyle="bold"
-        android:layout_below="@id/logo"
-        android:layout_centerHorizontal="true"
-        android:layout_marginTop="20dp" />
-
-    <!-- Subtitle -->
-    <TextView
-        android:id="@+id/tagline"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="AI Vision for the Visually Impaired"
-        android:textColor="#AAAAAA"
-        android:textSize="16sp"
-        android:layout_below="@id/appName"
-        android:layout_centerHorizontal="true"
-        android:layout_marginTop="10dp" />
+        android:layout_centerInParent="true" /> <ImageView
+    android:id="@+id/logo"
+    android:layout_width="150dp"
+    android:layout_height="150dp"
+    android:src="@drawable/ic_glasses_logo"
+    android:layout_above="@id/appName"
+    android:layout_centerHorizontal="true"
+    android:layout_marginBottom="20dp" /> <TextView
+    android:id="@+id/tagline"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:text="AI Vision for the Visually Impaired"
+    android:textColor="#AAAAAA"
+    android:textSize="16sp"
+    android:layout_below="@id/appName"
+    android:layout_centerHorizontal="true"
+    android:layout_marginTop="10dp" />
 
 </RelativeLayout>

@@ -29,22 +29,25 @@ import java.util.Locale;
 
 public class MainActivity extends AppCompatActivity {
 
-    private ImageView preview, micIcon;
-    private TextView statusView, debugNote;
-    private TextToSpeech tts;
 
-    private static final String CAMERA_URL = "http://10.218.56.188/capture"; // Change IP when needed
+    private ImageView preview, micIcon;
+    private TextView statusText, debugNote;
+    private TextToSpeech tts;
+    private static final String CAMERA_URL = "http://10.43.109.188/capture"; // update IP
     private static final int VOICE_CODE = 101;
-    private boolean isListening = false;
+    private boolean isStopped = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
+        ActivityCompat.requestPermissions(this,
+                new String[]{Manifest.permission.RECORD_AUDIO, Manifest.permission.INTERNET},
+                1);
 
         preview = findViewById(R.id.preview);
         micIcon = findViewById(R.id.micIcon);
-        statusView = findViewById(R.id.statusView);
+        statusText = findViewById(R.id.statusText);
         debugNote = findViewById(R.id.debugNote);
 
         ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.RECORD_AUDIO}, 1);
@@ -59,8 +62,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void startListening() {
-        if (isListening) return;
-        isListening = true;
+        if (isStopped) return;
         debugNote.setText("Listening for voice commands...");
 
         Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
@@ -78,20 +80,21 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        isListening = false;
 
         if (requestCode == VOICE_CODE && resultCode == RESULT_OK && data != null) {
             List<String> results = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
             if (results != null && !results.isEmpty()) {
                 String command = results.get(0).toLowerCase(Locale.ROOT);
-                statusView.setText("Command: " + command);
+                statusText.setText("Command: " + command);
 
                 if (command.contains("capture")) {
                     speak("Capturing image now.");
                     new FetchAndProcessImageTask().execute(CAMERA_URL);
                 } else if (command.contains("stop")) {
+                    isStopped = true;
                     speak("Stopped listening. Say start to resume.");
                 } else if (command.contains("start")) {
+                    isStopped = false;
                     speak("Listening resumed. Say capture to take picture.");
                     startListening();
                 } else {
@@ -100,7 +103,7 @@ public class MainActivity extends AppCompatActivity {
                 }
             }
         } else {
-            speak("I didn't hear anything. Say capture or stop.");
+            speak("I didn’t catch that. Try saying capture or stop.");
             startListening();
         }
     }
@@ -109,16 +112,21 @@ public class MainActivity extends AppCompatActivity {
         @Override
         protected Bitmap doInBackground(String... urls) {
             try {
+                Log.d("SmartGlass", "Connecting to: " + urls[0]);
                 URL url = new URL(urls[0]);
                 HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+                conn.setConnectTimeout(8000);
+                conn.setReadTimeout(8000);
                 conn.connect();
-                InputStream inputStream = conn.getInputStream();
-                Bitmap bmp = BitmapFactory.decodeStream(inputStream);
-                inputStream.close();
+
+                Log.d("SmartGlass", "Response: " + conn.getResponseCode());
+                InputStream is = conn.getInputStream();
+                Bitmap bmp = BitmapFactory.decodeStream(is);
+                is.close();
                 conn.disconnect();
                 return bmp;
             } catch (Exception e) {
-                Log.e("SmartGlass", "Error fetching image: " + e.getMessage());
+                Log.e("SmartGlass", "Error fetching image: " + e.getMessage(), e);
                 return null;
             }
         }
@@ -127,14 +135,16 @@ public class MainActivity extends AppCompatActivity {
         protected void onPostExecute(Bitmap bitmap) {
             if (bitmap != null) {
                 preview.setImageBitmap(bitmap);
-                statusView.setText("Image captured. Reading text...");
+                statusText.setText("Image captured. Reading text...");
                 processOCR(bitmap);
             } else {
+                statusText.setText("Failed to capture image");
                 speak("Failed to capture image. Please try again.");
                 startListening();
             }
         }
     }
+
 
     private void processOCR(Bitmap bitmap) {
         InputImage image = InputImage.fromBitmap(bitmap, 0);
@@ -146,7 +156,7 @@ public class MainActivity extends AppCompatActivity {
                     String text = result.getText();
                     if (!text.isEmpty()) {
                         speak("Detected text is: " + text);
-                        statusView.setText(text);
+                        statusText.setText(text);
                     } else {
                         speak("No text detected. Try again.");
                     }
